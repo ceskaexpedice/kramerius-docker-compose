@@ -1,5 +1,5 @@
-<!-- uncommment if you want to encrease memory for import process, default is -Xmx4g -Xms1g
 <processes>
+<!-- uncommment if you want to encrease memory for import process, default is -Xmx4g -Xms1g
   <process>
     <id>import</id>
     <description>Import FOXML</description>
@@ -14,5 +14,5 @@
     <javaProcessParameters>-Xmx8g -Xms1g</javaProcessParameters>
     <securedaction>a_import</securedaction>
   </process>
-</processes> 
 -->
+</processes>
