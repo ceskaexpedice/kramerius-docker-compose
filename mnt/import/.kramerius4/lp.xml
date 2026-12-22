@@ -1,0 +1,18 @@
+<!-- uncommment if you want to encrease memory for import process, default is -Xmx4g -Xms1g
+<processes>
+  <process>
+    <id>import</id>
+    <description>Import FOXML</description>
+    <mainClass>org.kramerius.Import</mainClass>
+    <javaProcessParameters>-Xmx8g -Xms1g</javaProcessParameters>
+    <securedaction>a_import</securedaction>
+  </process>
+  <process>
+    <id>convert_and_import</id>
+    <description>Convert and import NDK METS</description>
+    <mainClass>org.kramerius.importmets.MetsConvertor</mainClass>
+    <javaProcessParameters>-Xmx8g -Xms1g</javaProcessParameters>
+    <securedaction>a_import</securedaction>
+  </process>
+</processes> 
+-->
