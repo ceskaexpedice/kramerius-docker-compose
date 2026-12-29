@@ -200,6 +200,7 @@ services:
       KEYCLOAK_ADMIN: keycloakAdmin
       KEYCLOAK_ADMIN_PASSWORD: keycloakAdmin
       KC_DB: postgres
+      KC_HEALTH_ENABLED: true
       KC_HOSTNAME: ${KEYCLOAK_DOMAIN} # check it
       KC_HOSTNAME_ADMIN: ${KEYCLOAK_DOMAIN} # check it
       KC_HTTP_ENABLED: false
@@ -210,7 +211,7 @@ services:
       - 8990:8080
     entrypoint: ["/opt/keycloak/bin/eduid.sh", "start", "--db-url=jdbc:postgresql://keycloakPostgres_eduid:5432/keycloak", "--db-username=keycloak", "--db-password=keycloak","--proxy=edge"]
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080"]
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health/ready"]
       interval: 10s
       timeout: 5s
       retries: 5
