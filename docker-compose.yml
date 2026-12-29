@@ -253,7 +253,7 @@ services:
 
 
   processManager:
-    image: "ceskaexpedice/process-manager:1.5"
+    image: "ceskaexpedice/process-manager:${PROCESS_MANAGER_VERSION}"
     container_name: kramerius_processmanager
     depends_on:
       processPostgres:
