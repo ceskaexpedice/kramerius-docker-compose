@@ -76,7 +76,7 @@ services:
     environment:
       ZOO_MY_ID: 1
       ZOO_STANDALONE_ENABLED: "true"
-      ZOO_4LW_COMMANDS_WHITELIST: ruok
+      ZOO_4LW_COMMANDS_WHITELIST: mntr,conf,ruok
     volumes:
       - ./mnt/containers/solrcloud/zookeeper/data:/data
       - ./mnt/containers/solrcloud/zookeeper/datalog:/datalog
