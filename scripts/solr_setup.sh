@@ -10,8 +10,9 @@ INSTALLATION_TYPE="single" # single, cloud or cdk
 INSTALLATION_VERSION="7.2.6"
 SOLR_URL="http://127.0.0.1:8983/solr"
 SINGLE_DATA_DIR="$REPO_ROOT/mnt/containers/solr/data"
-NUM_SHARDS=1
-REPLICATION_FACTOR=1
+DEFAULT_NUM_SHARDS=1
+DEFAULT_SEARCH_NUM_SHARDS=3
+DEFAULT_REPLICATION_FACTOR=1
 WAIT_TIMEOUT=120
 INSTALLATION_URL="" # Empty uses the GitHub release URL derived from INSTALLATION_VERSION.
 
@@ -46,11 +47,6 @@ case "$INSTALLATION_TYPE" in
   *) echo "Neplatné INSTALLATION_TYPE '$INSTALLATION_TYPE' (single, cloud, cdk)." >&2; exit 2 ;;
 esac
 
-if [[ ! "$NUM_SHARDS" =~ ^[1-9][0-9]*$ || ! "$REPLICATION_FACTOR" =~ ^[1-9][0-9]*$ ]]; then
-  echo "SOLR_NUM_SHARDS a SOLR_REPLICATION_FACTOR musí být kladná celá čísla." >&2
-  exit 2
-fi
-
 for command_name in curl python3; do
   if ! command -v "$command_name" >/dev/null 2>&1; then
     echo "Chybí požadovaný příkaz: $command_name" >&2
@@ -70,6 +66,8 @@ else
 fi
 
 declare -a SELECTED_NAMES=()
+declare -a SELECTED_SHARDS=()
+declare -a SELECTED_REPLICAS=()
 selected_count=0
 for i in "${!ROLES[@]}"; do
   role="${ROLES[$i]}"
@@ -89,6 +87,8 @@ for i in "${!ROLES[@]}"; do
 
   if [[ "$requested_name" == "-" ]]; then
     SELECTED_NAMES+=("")
+    SELECTED_SHARDS+=("")
+    SELECTED_REPLICAS+=("")
     printf 'Přeskakuji %s.\n' "$role"
     continue
   fi
@@ -97,6 +97,35 @@ for i in "${!ROLES[@]}"; do
     exit 2
   fi
   SELECTED_NAMES+=("$requested_name")
+
+  if [[ "$MODE" == cloud ]]; then
+    default_shards="$DEFAULT_NUM_SHARDS"
+    if [[ "$role" == search ]]; then
+      default_shards="$DEFAULT_SEARCH_NUM_SHARDS"
+    fi
+    if [[ "$INTERACTIVE" == 1 ]]; then
+      read -r -p "Počet shardů pro '$requested_name' [$default_shards]: " requested_shards
+      [[ -n "$requested_shards" ]] || requested_shards="$default_shards"
+      read -r -p "Počet replik pro '$requested_name' [$DEFAULT_REPLICATION_FACTOR]: " requested_replicas
+      [[ -n "$requested_replicas" ]] || requested_replicas="$DEFAULT_REPLICATION_FACTOR"
+    else
+      requested_shards="$default_shards"
+      requested_replicas="$DEFAULT_REPLICATION_FACTOR"
+    fi
+    if [[ ! "$requested_shards" =~ ^[1-9][0-9]*$ ]]; then
+      echo "Počet shardů pro '$requested_name' musí být kladné celé číslo." >&2
+      exit 2
+    fi
+    if [[ ! "$requested_replicas" =~ ^[1-9][0-9]*$ ]]; then
+      echo "Počet replik pro '$requested_name' musí být kladné celé číslo." >&2
+      exit 2
+    fi
+    SELECTED_SHARDS+=("$requested_shards")
+    SELECTED_REPLICAS+=("$requested_replicas")
+  else
+    SELECTED_SHARDS+=("")
+    SELECTED_REPLICAS+=("")
+  fi
   ((selected_count += 1))
 done
 
@@ -194,6 +223,8 @@ for i in "${!ROLES[@]}"; do
   role="${ROLES[$i]}"
   target_name="${SELECTED_NAMES[$i]}"
   [[ -n "$target_name" ]] || continue
+  num_shards="${SELECTED_SHARDS[$i]}"
+  replication_factor="${SELECTED_REPLICAS[$i]}"
   source_dir="$BUNDLE_PATH/$role"
 
   if [[ "$MODE" == single ]]; then
@@ -257,10 +288,10 @@ PY
     --data-urlencode 'action=CREATE' \
     --data-urlencode "name=$target_name" \
     --data-urlencode "collection.configName=$target_name" \
-    --data-urlencode "numShards=$NUM_SHARDS" \
-    --data-urlencode "replicationFactor=$REPLICATION_FACTOR" \
+    --data-urlencode "numShards=$num_shards" \
+    --data-urlencode "replicationFactor=$replication_factor" \
     --data-urlencode 'wt=json' >/dev/null
-  echo "Vytvořena SolrCloud kolekce '$target_name' z configsetu '$target_name'."
+  echo "Vytvořena SolrCloud kolekce '$target_name' (shardy: $num_shards, repliky: $replication_factor) z configsetu '$target_name'."
 done
 
 echo "Příprava Solru dokončena."
