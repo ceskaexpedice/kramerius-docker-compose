@@ -1,5 +1,6 @@
-# Docker compose 
-Docker compose balíček pro spuštění všech služeb krameria. 
+# Kramerius Docker Compose
+
+Tento repozitář obsahuje Docker Compose konfiguraci pro spuštění služeb Krameria.
 
 Spouštěné služby:
  - Eduid keycloak
@@ -23,33 +24,41 @@ Spouštěné služby:
  7. Pozměnit [keycloak.json](https://github.com/ceskaexpedice/kramerius-docker-compose/blob/main/mnt/import/.kramerius4/keycloak.json#L3). 
 
 
+## Varianty deploymentu přes Docker Compose override
+
+Základní konfigurace v `docker-compose.yml` spouští standardní deployment Krameria se samostatným Solrem. Další varianty se přidávají pomocí override souborů, takže společné služby není potřeba udržovat ve více kopiích.
+
+### Standardní deployment se samostatným Solrem
+
+```bash
+docker compose up -d
+```
+
+### Standardní deployment se SolrCloudem
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.solrcloud.yml up -d
+```
+
+Tato varianta spouští tři uzly SolrCloudu (`solr`, `solr2`, `solr3`) a ZooKeeper. Kramerius komunikuje se službou `solr` na portu 8983; v SolrCloudu jde o první uzel.
+
+### CDK deployment se SolrCloudem
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.solrcloud.yml -f docker-compose.cdk.yml up -d
+```
+
+Tato varianta přidá CDK worker ke stejnému jádru a ostatním službám. Verze image CDK workeru se bere z `CORE_VERSION` v `.env`.
+
+Spouštěj vždy jednu variantu pod stejným názvem Compose projektu. Pokud mají varianty běžet současně, je potřeba oddělit názvy projektů, datové adresáře a host porty. Výslednou konfiguraci lze zkontrolovat příkazem `docker compose -f docker-compose.yml -f docker-compose.solrcloud.yml config`; pro CDK přidej také `-f docker-compose.cdk.yml`.
+
 ## Chráněný kanál
-Docker compose obsahuje image, který realizuje chráněný kanál pro zapojení do ČDK.  Při spouštění vytvoří serverové i klientské certifikáty, zip soubor, pro poslání certifikátů adminstrátorům ČDK a konfiguraci pro předsazený apache.
+Chráněný kanál se již nepoužívá ve formě samostatného docker image.  Nyní je realizován API klíč.
 
-### Spuštění image pro chráněný kanál
 
-1. Je nutno nastavit envinroment proměnnou, která definuje pro jaký server jsou certifikáty generovány. Viz  [CDK_HOSTNAME](https://github.com/ceskaexpedice/kramerius-docker-compose/blob/main/docker-compose.yml#L177) Poznámka: Skripty automaticky přidáví prefix **cdk-auth.**.  Tedy, pokud je v proměnné hodnota **kramerius.instituce.cz**, pak certifikáty budou vygenerovány pro server **cdk-auth.kramerius.instituce.cz**.
+## Synchronizace se SDNNT  NKP
 
-2. Je nutno nastavit cesty:
- - Pro certifikáty viz https://github.com/ceskaexpedice/kramerius-docker-compose/blob/main/docker-compose.yml#L173
-    Vygenerované adresáře mají následující strukturu:
-      * `ca`   - Adresář obahující certifikáty pro certifikační autoritu
-      * `certs` - Adresář obsahující serverovské certifikáty používané chráněným kanálem
-      * `certs` - Adresář obsahující klientské certifikáty používané serverm ČDK
-      * `scripts` - Skripty pro testování chráněného kanálu
-      * `zip`  - Zip pro distribuci - Tento zip se posílá administrátorům ČDK
-      * `hostname.txt` - Textový soubor obsahující informace o doméně pro kterou byl kanál generován      
- - Pro konfiguraci viz https://github.com/ceskaexpedice/kramerius-docker-compose/blob/main/docker-compose.yml#L174
-      * `httpd.conf`, `mime`, `magic`, `extra/httpd-ssl.conf`  - Konfigurační soubory pro apache, který realizuje chráněný kanál v dockeru. Pokud je chráněný kanál spouštěný v rámci docker compose, není potřeba konfiguraci měnit
-      * Adresář `cdk-auth.kramerius.instituce.cz` - Konfigurační souboru pro představený apache server. Je nutno pozměnit `/TODO_PATH/` 
-
-Poznámka: Adresáře `ssl` a `conf` na lokálním stroji je nutno nejdříve vytvořit jako prázdné.
-
-## Generovani logu pro NKP
-
-1. Je potrebe nechat zridit v NKP sftp pristup a dodat verejny klic daneho serveru ze ktereho se budou logy posilat
-2. Pridat do `/data/kramerius` adresar `scripts` z kramerius-docker-compose repo
-3. spustit command `crontab -e` a doplnit nasledujici radky:
+1. spustit command `crontab -e` a doplnit nasledujici radky:
 ```   
    # NKP Logs
    0 3 * * * /data/kramerius/cronscripts/generateLogs.sh

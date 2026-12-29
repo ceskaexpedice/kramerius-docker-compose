@@ -1,0 +1,88 @@
+# SolrCloud override for docker-compose.yml.
+# Start with: docker compose -f docker-compose.yml -f docker-compose.solrcloud.yml up -d
+services:
+  solr:
+    image: solr:9.6.0
+    container_name: kramerius_solr1
+    environment:
+      SOLR_MODE: solrcloud
+      ZK_HOST: zookeeper:2181
+      SOLR_OPTS: -XX:-UseBASE64Intrinsics
+      SOLR_JAVA_MEM: ${SOLR_JAVA_MEM}
+    ports:
+      - "127.0.0.1:8983:8983"
+    volumes:
+      - ./mnt/containers/solrcloud/node1/data:/var/solr/data
+      - ./logs/solrcloud/node1:/var/solr/logs
+    depends_on:
+      zookeeper:
+        condition: service_healthy
+    restart: always
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8983/solr/admin/info/system"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  solr2:
+    image: solr:9.6.0
+    container_name: kramerius_solr2
+    environment:
+      SOLR_MODE: solrcloud
+      ZK_HOST: zookeeper:2181
+      SOLR_OPTS: -XX:-UseBASE64Intrinsics
+      SOLR_JAVA_MEM: ${SOLR_JAVA_MEM}
+    ports:
+      - "127.0.0.1:8984:8983"
+    volumes:
+      - ./mnt/containers/solrcloud/node2/data:/var/solr/data
+      - ./logs/solrcloud/node2:/var/solr/logs
+    depends_on:
+      zookeeper:
+        condition: service_healthy
+    restart: always
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8983/solr/admin/info/system"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  solr3:
+    image: solr:9.6.0
+    container_name: kramerius_solr3
+    environment:
+      SOLR_MODE: solrcloud
+      ZK_HOST: zookeeper:2181
+      SOLR_OPTS: -XX:-UseBASE64Intrinsics
+      SOLR_JAVA_MEM: ${SOLR_JAVA_MEM}
+    ports:
+      - "127.0.0.1:8985:8983"
+    volumes:
+      - ./mnt/containers/solrcloud/node3/data:/var/solr/data
+      - ./logs/solrcloud/node3:/var/solr/logs
+    depends_on:
+      zookeeper:
+        condition: service_healthy
+    restart: always
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8983/solr/admin/info/system"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  zookeeper:
+    image: zookeeper:3.9
+    container_name: kramerius_zookeeper
+    environment:
+      ZOO_MY_ID: 1
+      ZOO_STANDALONE_ENABLED: "true"
+      ZOO_4LW_COMMANDS_WHITELIST: ruok
+    volumes:
+      - ./mnt/containers/solrcloud/zookeeper/data:/data
+      - ./mnt/containers/solrcloud/zookeeper/datalog:/datalog
+    restart: always
+    healthcheck:
+      test: ["CMD-SHELL", "echo ruok | nc -w 2 127.0.0.1 2181 | grep -q imok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10

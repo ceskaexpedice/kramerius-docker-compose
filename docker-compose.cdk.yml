@@ -1,0 +1,25 @@
+# Add the CDK worker to the common Kramerius + SolrCloud deployment.
+# Use together with docker-compose.yml and docker-compose.solrcloud.yml.
+services:
+  cdkWorker:
+    image: ceskaexpedice/cdk-worker:${CORE_VERSION}
+    container_name: kramerius_cdkworker
+    depends_on:
+      processManager:
+        condition: service_started
+    environment:
+      MANAGER_BASE_URL: http://processManager:8080/process-manager/api/
+      WORKER_BASE_URL: http://cdkWorker:8080/worker/api/
+      HAZELCAST_SERVER_ADDRESSES: lock_server:5701
+      JAVA_OPTS: -XX:-UseBASE64Intrinsics -Duser.timezone=Europe/Prague
+      UMASK: "000"
+    volumes:
+      - ./mnt/import/.kramerius4:/root/.kramerius4/
+      - ./mnt/imageserver/iip-data/:/mnt/imageserver/iip-data/
+      - ./mnt/imageserver/audioserver/:/mnt/imageserver/audioserver/
+      - ./mnt/containers/worker:/root/.processplatform/
+      - ./logs/cdkworker:/usr/local/tomcat/logs
+      - ./temp/:/usr/local/tomcat/temp/
+    ports:
+      - "8083:8080"
+    restart: always
